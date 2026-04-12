@@ -176,13 +176,14 @@ class NBJW_Calib(ImageLevelModule):
         return image
 
     def process(self, batch: Any, detections: pd.DataFrame, metadatas: pd.DataFrame):
-        predictions = metadatas["keypoints"][0]
+        predictions = metadatas["keypoints"].iloc[0]
 
         self.cam.update(predictions)
         h = self.cam.get_homography_from_ground_plane(use_ransac=50, inverse=True)
         if self.use_prev_homography:
             if h is not None:
-                camera_predictions = self.cam.heuristic_voting()["cam_params"]
+                heuristic = self.cam.heuristic_voting()
+                camera_predictions = heuristic["cam_params"] if heuristic is not None else {}
                 detections["bbox_pitch"] = detections.bbox.ltrb().apply(get_bbox_pitch(h))
                 self.last_h = h
                 self.last_params = camera_predictions
@@ -199,7 +200,8 @@ class NBJW_Calib(ImageLevelModule):
             ])
         else:
             if h is not None:
-                camera_predictions = self.cam.heuristic_voting()['cam_params']
+                heuristic = self.cam.heuristic_voting()
+                camera_predictions = heuristic["cam_params"] if heuristic is not None else {}
                 detections["bbox_pitch"] = detections.bbox.ltrb().apply(get_bbox_pitch(h))
             else:
                 camera_predictions = {}
